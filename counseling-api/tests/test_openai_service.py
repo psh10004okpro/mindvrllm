@@ -4,6 +4,7 @@ Tests for OpenAI service including crisis keyword detection.
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 from app.services.openai_service import OpenAIService
+from app.services.crisis_detector import SeverityLevel, CrisisType
 
 
 @pytest.mark.openai
@@ -22,6 +23,11 @@ class TestOpenAIService:
         """Test initialization with custom model."""
         service = OpenAIService(model="gpt-3.5-turbo")
         assert service.model == "gpt-3.5-turbo"
+
+    def test_crisis_detector_initialized(self):
+        """Test that crisis detector is initialized."""
+        service = OpenAIService()
+        assert service.crisis_detector is not None
 
 
 @pytest.mark.openai
@@ -224,3 +230,79 @@ class TestPromptConstruction:
             assert system_message['role'] == 'system'
             # System prompt should mention context
             assert '과거 대화' in system_message['content'] or '이전' in system_message['content']
+
+
+@pytest.mark.openai
+@pytest.mark.unit
+class TestAdvancedCrisisDetection:
+    """Test advanced crisis detection with severity levels."""
+
+    def test_detect_crisis_method(self, openai_service):
+        """Test that detect_crisis method exists and returns result."""
+        result = openai_service.detect_crisis("죽고 싶어요")
+
+        assert hasattr(result, 'is_crisis')
+        assert hasattr(result, 'severity')
+        assert hasattr(result, 'crisis_types')
+        assert hasattr(result, 'confidence')
+
+    def test_detect_critical_severity(self, openai_service):
+        """Test detection of CRITICAL severity."""
+        messages = [
+            "지금 당장 죽을 거예요",
+            "오늘 자살할 거예요",
+        ]
+
+        for msg in messages:
+            result = openai_service.detect_crisis(msg)
+            assert result.severity == SeverityLevel.CRITICAL, f"Failed for: {msg}"
+            assert result.is_crisis is True
+
+    def test_detect_high_severity(self, openai_service):
+        """Test detection of HIGH severity."""
+        messages = [
+            "죽고 싶어요",
+            "자살하고 싶어요",
+        ]
+
+        for msg in messages:
+            result = openai_service.detect_crisis(msg)
+            assert result.severity >= SeverityLevel.HIGH, f"Failed for: {msg}"
+            assert result.is_crisis is True
+
+    def test_detect_medium_severity(self, openai_service):
+        """Test detection of MEDIUM severity."""
+        result = openai_service.detect_crisis("죽음에 대해 생각해요")
+
+        assert result.severity >= SeverityLevel.MEDIUM
+        assert result.is_crisis is True
+
+    def test_no_crisis_detection(self, openai_service):
+        """Test that normal messages don't trigger crisis."""
+        messages = [
+            "안녕하세요",
+            "오늘 회사에서 일했어요",
+        ]
+
+        for msg in messages:
+            result = openai_service.detect_crisis(msg)
+            assert result.is_crisis is False or result.severity == SeverityLevel.LOW
+
+    def test_crisis_response_by_severity(self, openai_service):
+        """Test that crisis responses vary by severity."""
+        critical_response = openai_service.generate_crisis_response(SeverityLevel.CRITICAL)
+        high_response = openai_service.generate_crisis_response(SeverityLevel.HIGH)
+        medium_response = openai_service.generate_crisis_response(SeverityLevel.MEDIUM)
+
+        # All should contain emergency numbers
+        assert "1393" in critical_response
+        assert "1393" in high_response
+        assert "1393" in medium_response
+
+        # CRITICAL should mention 119
+        assert "119" in critical_response
+
+    def test_backward_compatibility(self, openai_service):
+        """Test that check_crisis_keywords still works."""
+        result = openai_service.check_crisis_keywords("죽고 싶어요")
+        assert isinstance(result, bool)

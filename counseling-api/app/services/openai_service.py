@@ -3,10 +3,11 @@ OpenAI service for generating counseling responses.
 """
 import logging
 import os
-from typing import List, Dict
+from typing import List, Dict, Optional
 from openai import AsyncOpenAI
 
 from app.prompts.counselor_prompt import get_system_prompt
+from app.services.crisis_detector import get_crisis_detector, CrisisDetectionResult, SeverityLevel
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -22,6 +23,7 @@ class OpenAIService:
         self.model = model
         self.temperature = 0.7
         self.max_tokens = 500
+        self.crisis_detector = get_crisis_detector()
 
     async def generate_counseling_response(
         self,
@@ -76,49 +78,40 @@ class OpenAIService:
             logger.error(f"Failed to generate response: {e}")
             raise
 
+    def detect_crisis(self, message: str, context: Optional[List[str]] = None) -> CrisisDetectionResult:
+        """
+        Detect crisis in message with advanced pattern matching and severity assessment.
+
+        Args:
+            message: User message to check
+            context: Optional conversation context
+
+        Returns:
+            CrisisDetectionResult with detailed analysis
+        """
+        return self.crisis_detector.detect(message, context)
+
     async def check_crisis_keywords(self, message: str) -> bool:
         """
-        Check if message contains crisis keywords (self-harm, suicide, etc.).
+        Check if message contains crisis keywords (backward compatibility).
 
         Args:
             message: User message to check
 
         Returns:
-            True if crisis keywords detected
+            True if crisis detected (MEDIUM severity or higher)
         """
-        crisis_keywords = [
-            "자살", "죽고 싶", "자해", "목숨", "끝내고 싶",
-            "살고 싶지 않", "죽는 게 나아", "혼자 죽고"
-        ]
+        result = self.detect_crisis(message)
+        return result.is_crisis
 
-        message_lower = message.lower()
-        for keyword in crisis_keywords:
-            if keyword in message_lower:
-                logger.warning(f"Crisis keyword detected: {keyword}")
-                return True
-
-        return False
-
-    async def generate_crisis_response(self) -> str:
+    def generate_crisis_response(self, severity: SeverityLevel = SeverityLevel.HIGH) -> str:
         """
-        Generate appropriate crisis intervention response.
+        Generate appropriate crisis intervention response based on severity.
+
+        Args:
+            severity: The severity level of the crisis
 
         Returns:
             Crisis intervention message
         """
-        return """
-지금 매우 힘든 시간을 보내고 계시는 것 같아 걱정됩니다.
-
-당신의 삶은 소중하며, 이 순간의 고통이 영원히 지속되지 않을 것입니다.
-하지만 이런 생각이 들 때는 즉시 전문가의 도움을 받으시는 것이 중요합니다.
-
-**긴급 상담 연락처:**
-- 자살예방 상담전화: 1393 (24시간)
-- 정신건강 위기상담: 1577-0199
-- 생명의 전화: 1588-9191
-- 청소년 상담: 1388
-
-지금 당장 위험한 상황이라면 119로 연락하시거나 가까운 응급실로 가주세요.
-
-당신은 혼자가 아니며, 도움을 받을 수 있습니다. 제가 계속 여기 있겠습니다.
-"""
+        return self.crisis_detector.get_response_for_severity(severity)

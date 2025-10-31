@@ -18,6 +18,7 @@ from app.models import (
 )
 from app.services.memory_service import MemoryService
 from app.services.openai_service import OpenAIService
+from app.services.crisis_detector import SeverityLevel
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -56,14 +57,21 @@ async def chat(
         memory_service = MemoryService(db)
         openai_service = OpenAIService()
 
-        # Check for crisis keywords
-        is_crisis = await openai_service.check_crisis_keywords(request.message)
+        # Advanced crisis detection with severity assessment
+        crisis_result = openai_service.detect_crisis(request.message)
 
-        if is_crisis:
-            logger.warning(f"Crisis situation detected for user {request.user_id}")
-            assistant_message = await openai_service.generate_crisis_response()
+        if crisis_result.is_crisis:
+            logger.warning(
+                f"Crisis detected for user {request.user_id} - "
+                f"Severity: {crisis_result.severity.name}, "
+                f"Types: {[t.value for t in crisis_result.crisis_types]}, "
+                f"Confidence: {crisis_result.confidence:.2f}"
+            )
 
-            # Save messages
+            # Generate severity-appropriate response
+            assistant_message = openai_service.generate_crisis_response(crisis_result.severity)
+
+            # Save messages with crisis metadata
             await memory_service.save_message(
                 user_id=request.user_id,
                 session_id=request.session_id,
@@ -77,6 +85,11 @@ async def chat(
                 content=assistant_message
             )
             await db.commit()
+
+            logger.info(
+                f"Crisis response sent - Severity: {crisis_result.severity.name}, "
+                f"Matched patterns: {len(crisis_result.matched_patterns)}"
+            )
 
             return ChatMessageResponse(
                 user_id=request.user_id,
