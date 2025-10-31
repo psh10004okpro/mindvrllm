@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>심리상담 AI - 테스트</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🧠 심리상담 AI</h1>
+            <p class="subtitle">AI 기반 심리상담 서비스 테스트</p>
+        </header>
+
+        <div class="user-info">
+            <div class="info-item">
+                <label for="userId">사용자 ID:</label>
+                <input type="text" id="userId" placeholder="예: user123" value="user123">
+            </div>
+            <div class="info-item">
+                <label for="sessionId">세션 ID:</label>
+                <input type="text" id="sessionId" placeholder="예: session456" value="session456">
+            </div>
+            <button id="clearChat" class="btn-clear">대화 초기화</button>
+        </div>
+
+        <div class="chat-container">
+            <div id="chatMessages" class="chat-messages">
+                <div class="welcome-message">
+                    <h3>안녕하세요! 심리상담 AI입니다. 😊</h3>
+                    <p>편안한 마음으로 이야기를 나눠보세요.</p>
+                    <p class="note">※ 이것은 데모 버전입니다. 실제 심리상담이 필요한 경우 전문가와 상담하세요.</p>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <textarea
+                    id="messageInput"
+                    placeholder="메시지를 입력하세요... (Shift+Enter로 전송)"
+                    rows="3"
+                ></textarea>
+                <button id="sendButton" class="btn-send">
+                    <span id="sendButtonText">전송</span>
+                    <span id="sendButtonLoader" class="loader" style="display: none;"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-section">
+                <h3>📊 상태 정보</h3>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span class="status-label">총 메시지:</span>
+                        <span id="messageCount" class="status-value">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">사용된 컨텍스트:</span>
+                        <span id="contextCount" class="status-value">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">API 상태:</span>
+                        <span id="apiStatus" class="status-value status-checking">확인 중...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>💡 사용 팁</h3>
+                <ul class="tips-list">
+                    <li>자유롭게 감정과 생각을 표현해보세요</li>
+                    <li>AI는 과거 대화를 기억하고 참고합니다</li>
+                    <li>위기 키워드 감지 시 전문 기관 정보를 제공합니다</li>
+                    <li>대화 초기화로 새로운 세션을 시작할 수 있습니다</li>
+                </ul>
+            </div>
+
+            <div class="info-section">
+                <h3>📖 API 엔드포인트</h3>
+                <div class="api-endpoints">
+                    <div class="endpoint-item">
+                        <code>POST /api/chat</code>
+                        <span>심리상담 대화</span>
+                    </div>
+                    <div class="endpoint-item">
+                        <code>GET /api/history/{user_id}</code>
+                        <span>대화 기록 조회</span>
+                    </div>
+                    <div class="endpoint-item">
+                        <code>GET /api/health</code>
+                        <span>헬스 체크</span>
+                    </div>
+                    <div class="endpoint-item">
+                        <code>GET /docs</code>
+                        <span>API 문서 (Swagger)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>심리상담 AI API v1.0.0 | <a href="/docs" target="_blank">API 문서</a></p>
+        </footer>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

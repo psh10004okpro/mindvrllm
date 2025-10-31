@@ -3,9 +3,12 @@ Main FastAPI application for psychological counseling API.
 """
 import logging
 import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 
 from app.database import init_db
@@ -63,15 +66,27 @@ app.add_middleware(
 # Include routers
 app.include_router(chat.router)
 
+# Mount static files
+static_dir = Path(__file__).parent.parent / "static"
+if static_dir.exists():
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+    logger.info(f"Static files mounted from {static_dir}")
+
 
 @app.get("/")
 async def root():
-    """Root endpoint."""
+    """Serve the web interface."""
+    index_file = static_dir / "index.html"
+    if index_file.exists():
+        return FileResponse(str(index_file))
+
+    # Fallback to API info if no web interface
     return {
         "service": "Psychological Counseling API",
         "version": "1.0.0",
         "status": "running",
         "endpoints": {
+            "web_interface": "/",
             "chat": "/api/chat",
             "history": "/api/history/{user_id}",
             "health": "/api/health",
