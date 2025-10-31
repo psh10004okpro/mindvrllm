@@ -297,12 +297,87 @@ if __name__ == "__main__":
 
 ### 테스트
 
-```bash
-# 의존성 설치
-pip install pytest pytest-asyncio httpx
+이 프로젝트는 pytest를 사용한 포괄적인 테스트 스위트를 포함합니다.
 
-# 테스트 실행
-pytest tests/
+#### 테스트 설치
+
+```bash
+# 개발 의존성 설치
+pip install -r requirements-dev.txt
+```
+
+#### 테스트 실행
+
+```bash
+# 전체 테스트 실행
+pytest
+
+# 상세 출력과 함께 실행
+pytest -v
+
+# 특정 테스트 파일 실행
+pytest tests/test_api_endpoints.py
+
+# 특정 테스트 클래스 실행
+pytest tests/test_openai_service.py::TestCrisisKeywordDetection
+
+# 특정 마커로 필터링
+pytest -m unit           # 유닛 테스트만
+pytest -m integration    # 통합 테스트만
+pytest -m api            # API 테스트만
+pytest -m memory         # 메모리 서비스 테스트만
+pytest -m openai         # OpenAI 서비스 테스트만
+
+# 커버리지 리포트 생성
+pytest --cov=app --cov-report=html
+# 결과는 htmlcov/index.html에서 확인
+
+# 느린 테스트 제외
+pytest -m "not slow"
+```
+
+#### 테스트 구조
+
+```
+tests/
+├── __init__.py
+├── conftest.py                 # 공통 fixtures
+├── test_database.py            # 데이터베이스 모델 테스트
+├── test_openai_service.py      # OpenAI 서비스 및 위기 키워드 테스트
+├── test_memory_service.py      # 장기기억 시스템 테스트
+└── test_api_endpoints.py       # API 엔드포인트 테스트
+```
+
+#### 테스트 커버리지
+
+현재 테스트는 다음을 포함합니다:
+
+**유닛 테스트:**
+- ✅ 데이터베이스 모델 생성/조회/삭제
+- ✅ 위기 키워드 감지 (자살, 자해 등)
+- ✅ 임베딩 생성
+- ✅ 메시지 저장
+
+**통합 테스트:**
+- ✅ 장기기억 시스템 (벡터 검색)
+- ✅ 최근 메시지 조회
+- ✅ 대화 기록 관리
+- ✅ OpenAI API 통합 (모킹)
+
+**API 테스트:**
+- ✅ POST /api/chat (정상/위기/오류 케이스)
+- ✅ GET /api/history/{user_id}
+- ✅ GET /api/health
+- ✅ 에러 핸들링
+
+#### CI/CD
+
+```bash
+# 테스트 + 코드 품질 검사 (개발 시 권장)
+pytest --cov=app --cov-fail-under=70  # 70% 커버리지 요구
+black app/ tests/                     # 코드 포맷팅
+flake8 app/ tests/                    # 린팅
+mypy app/                             # 타입 체크
 ```
 
 ### 데이터베이스 마이그레이션
